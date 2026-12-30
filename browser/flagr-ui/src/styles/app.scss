@@ -390,6 +390,25 @@ ol { margin: 0; padding-left: 20px; }
   justify-self: end;
 }
 
+// Calm el-alert with one or more <p> in its title slot.
+.ui-inline-warning {
+  align-items: flex-start;
+  .el-alert__title {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-regular);
+  }
+  .el-alert__icon {
+    margin-top: 1px;
+  }
+  p {
+    margin: 0;
+  }
+  p + p {
+    margin-top: var(--space-2xs);
+  }
+}
+
 // --- Shared UI patterns (flag detail); use vars from :root ---
 .ui-surface-inset {
   background: var(--el-fill-color-light);

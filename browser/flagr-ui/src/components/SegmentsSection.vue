@@ -130,6 +130,20 @@
           </div>
         </div>
 
+        <el-alert
+          v-if="flagEnabled && blocksLaterSegments(segments, index)"
+          class="ui-inline-warning segment-warning"
+          data-testid="unfinished-segment-warning"
+          type="warning"
+          :closable="false"
+          show-icon
+        >
+          <template #title>
+            <p>This flag is on, but this segment has no distribution. Entities that match it get no variant, and the segments below are not tried.</p>
+            <p>To fix this, set a distribution or move the segment to the bottom. To leave these entities out on purpose, set the rollout to 0%.</p>
+          </template>
+        </el-alert>
+
         <!-- Constraints + Distribution -->
         <div class="seg-panel-row">
           <div class="seg-panel ui-surface-inset">
@@ -248,6 +262,7 @@ import { Delete, Edit, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
 import type { PropType } from 'vue'
 import type { Constraint, ConstraintFieldKey, Segment, SegmentFieldKey } from '@/api/types'
 import { applyUiOperatorSelection } from '@/helpers/constraintOperatorSugar'
+import { blocksLaterSegments } from '@/helpers/segmentReach'
 import { operatorOptionGroups, type OperatorUiOption } from '@/helpers/constraintOperators'
 
 function emptyNewConstraintDraft(): NewConstraintDraft {
@@ -267,6 +282,7 @@ export default {
   },
   props: {
     segments: { type: Array as PropType<Segment[]>, required: true },
+    flagEnabled: { type: Boolean, default: false },
     readonly: { type: Boolean, default: false },
     createInFlight: { type: Boolean, default: false },
     operatorOptions: { type: Array as PropType<OperatorUiOption[]>, required: true },
@@ -318,6 +334,7 @@ export default {
     },
   },
   methods: {
+    blocksLaterSegments,
     onConstraintOperatorFieldChange(
       segment: Segment,
       constraint: Constraint,
@@ -433,6 +450,9 @@ export default {
   margin-bottom: var(--space-2xs);
   padding-bottom: var(--space-2xs);
   border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.segment-warning {
+  margin-bottom: var(--space-2xs);
 }
 .seg-header-fields {
   display: flex;

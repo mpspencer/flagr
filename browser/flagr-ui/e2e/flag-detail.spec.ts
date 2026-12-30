@@ -617,6 +617,68 @@ test.describe('Flag detail page', () => {
     await expectSelected(true)
   })
 
+  test('warns when an unfinished segment is moved above a working one', async ({ page }) => {
+    flag = await createFlagWithVariants()
+    const working = await createSegment(flag.id!, `working-${Date.now()}`)
+    const unfinished = await createSegment(flag.id!, `unfinished-${Date.now()}`)
+    await createConstraint(flag.id!, unfinished.id!)
+    const { variants } = await getFlag(flag.id!)
+    await putSegmentDistributions(
+      flag.id!,
+      working.id!,
+      variants!.map((v) => ({ variantKey: v.key, variantID: v.id!, percent: 50 })),
+    )
+    await setFlagState(flag.id!, { enabled: true, dataRecordsEnabled: false })
+    await page.goto(`/#/flags/${flag.id}`)
+
+    const cards = page.locator('.segment-card')
+    const warning = page.getByTestId('unfinished-segment-warning')
+    const switchToggle = page.getByTestId('flag-enable-switch')
+    const savedOrder = async () => (await getFlag(flag.id!)).segments!.map((s) => s.id)
+
+    // At the bottom it takes no entities from another segment.
+    await expect(cards).toHaveCount(2)
+    await expect(warning).toHaveCount(0)
+
+    // Moved up: warns before the new order is saved, and keeps warning after.
+    await cards.nth(1).getByTestId('move-segment-up-btn').click()
+    await expect(cards.nth(0).getByTestId('unfinished-segment-warning')).toBeVisible()
+    await expect(warning).toHaveCount(1)
+    expect(await savedOrder()).toEqual([working.id, unfinished.id])
+    await page.getByRole('button', { name: /^Reorder/ }).click()
+    await expect.poll(savedOrder).toEqual([unfinished.id, working.id])
+    await page.reload()
+    await expect(warning).toHaveCount(1)
+
+    // Only an enabled flag assigns entities.
+    await switchToggle.click()
+    await expect(warning).toHaveCount(0)
+    await switchToggle.click()
+    await expect(warning).toHaveCount(1)
+
+    // A 0% rollout leaves entities out on purpose, once it is saved.
+    const rollout = cards.nth(0).getByTestId('segment-rollout-input')
+    const saveSegment = cards.nth(0).getByTestId('save-segment-btn')
+    await rollout.fill('0')
+    await expect(warning).toHaveCount(1)
+    await saveSegment.click()
+    await expect(warning).toHaveCount(0)
+    await rollout.fill('100')
+    await saveSegment.click()
+    await expect(warning).toHaveCount(1)
+
+    // Setting a distribution finishes the segment.
+    await cards.nth(0).getByTestId('edit-distribution-btn').click()
+    const dialog = page.getByRole('dialog', { name: 'Edit Distribution' })
+    await dialog.locator('.el-checkbox').first().click()
+    const percent = dialog.getByRole('spinbutton').first()
+    await percent.fill('100')
+    await percent.press('Enter')
+    await dialog.getByRole('button', { name: /Save/ }).click()
+    await expect(dialog).toBeHidden()
+    await expect(warning).toHaveCount(0)
+  })
+
   test('warns before changing the split of an enabled flag', async ({ page }) => {
     flag = await createFlagWithVariants()
     const configured = await createSegment(flag.id!, `split-configured-${Date.now()}`)

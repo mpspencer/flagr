@@ -54,7 +54,7 @@
       />
       <el-alert
         v-else-if="splitWarning"
-        class="edit-distribution-alert split-change-warning"
+        class="edit-distribution-alert ui-inline-warning"
         data-testid="split-change-warning"
         type="warning"
         :closable="false"
@@ -209,22 +209,5 @@ export default {
 }
 .edit-distribution-alert {
   margin-top: 0;
-}
-.split-change-warning {
-  align-items: flex-start;
-  :deep(.el-alert__title) {
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--el-text-color-regular);
-  }
-  :deep(.el-alert__icon) {
-    margin-top: 1px;
-  }
-  p {
-    margin: 0;
-  }
-  p + p {
-    margin-top: var(--space-2xs);
-  }
 }
 </style>

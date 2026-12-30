@@ -119,6 +119,7 @@
 
           <segments-section
             :segments="flag.segments ?? []"
+            :flag-enabled="flag.enabled"
             :readonly="evalOnlyMode"
             :operator-options="operatorOptions"
             :create-in-flight="createInFlight"
