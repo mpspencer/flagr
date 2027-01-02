@@ -38,6 +38,21 @@ Pass `flagID` or `flagKey` to identify the flag.
 
 When `FLAGR_INJECTED_CONTEXT_ENABLED=true`, Flagr merges `@ts`, `@ts_hour`, `@ts_weekday`, `@ts_month`, and configured `@http_*` headers before constraints run. On `GET /evaluation/batch`, Flagr injects `@ts*` keys only (no `@http_*` headers). See [Built-in context injection](flagr_injected_context.md).
 
+### Missing or invalid `entityID` {#invalid-entity-id}
+
+Flagr does not reject a request that has no usable `entityID`, so a client bug can go unnoticed while the flag keeps returning variants:
+
+| `entityID` sent | Result |
+|-----------------|--------|
+| Missing or `""` | Flagr generates a random ID per request, so the same user can get a different result each time. |
+| `"undefined"` or `"null"` | Flagr treats the text as a real ID, so every user who sends it gets the same result. In JavaScript, `String(user.id)` returns `"undefined"` when `user.id` is not set. |
+
+This can skew an A/B test or a partial rollout. A flag that gives everyone the same variant is not affected.
+
+Check the ID in your client, ideally in one shared wrapper. If there is no valid ID, skip the evaluation and use your default experience.
+
+To find affected flags, search the Flagr server logs for `randomly_generated_`, `"entityID":"undefined"`, and `"entityID":"null"`. Evaluation logging is on by default (`FLAGR_EVAL_LOGGING_ENABLED`) and prints up to 100 results per flag per second (`FLAGR_RATELIMITER_PERFLAG_PERSECOND_CONSOLE_LOGGING`), so busy flags are sampled.
+
 ## Single evaluation
 
 ```bash
